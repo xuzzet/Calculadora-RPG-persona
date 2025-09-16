@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>Calculadora — PV e Energia (Grimório do Coração)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root{
+      --bg:#0f1220; --card:#171b2e; --ink:#e9ecf1; --muted:#aab3c5;
+      --accent:#7aa8ff; --accent-2:#3a6bff; --danger:#3a6bff;
+      --radius:16px; --outline: 3px solid rgba(122,168,255,.45);
+    }
+    /* Light theme tokens */
+    :root.light{
+      --bg:#edf1f8; --card:#ffffff; --ink:#1b2133; --muted:#5b6783;
+      --accent:#7aa8ff; --accent-2:#3a6bff; --danger:#3a6bff;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background:linear-gradient(160deg,#0d1020 0%,#121633 60%,#0d1020 100%), var(--bg);
+      color:var(--ink); font:500 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
+      display:grid; place-items:center; padding:24px;
+    }
+    .light body{ background:var(--bg) }
+  .decor{ position:fixed; inset:0; pointer-events:none; z-index:-1; overflow:hidden }
+  .blob{ position:absolute; filter:blur(60px); opacity:.5 }
+  .blob.one{ width:560px; height:560px; background:radial-gradient(circle at 30% 30%, #7aa8ff, transparent 60%); left:-140px; top:-120px }
+  .blob.two{ width:520px; height:520px; background:radial-gradient(circle at 60% 40%, #5aa8ff, transparent 60%); right:-160px; bottom:-160px }
+  .light .blob{ filter:blur(70px); opacity:.35 }
+    .wrap{width:min(980px,100%); display:grid; gap:16px}
+  .wrap > *{ animation: enter .4s ease both }
+  @keyframes enter{ from{ opacity:0; transform:translateY(8px) } to{ opacity:1; transform:none } }
+  @media (prefers-reduced-motion: reduce){ *{ animation:none!important; transition:none!important } }
+  header{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:4px}
+  header h1{margin:0 0 6px; font-size:30px; letter-spacing:.3px; line-height:1.15; background:linear-gradient(90deg, var(--ink), var(--accent-2)); -webkit-background-clip:text; background-clip:text; color:transparent}
+  header p{margin:0; color:var(--muted)}
+  .theme-toggle{ display:inline-flex; align-items:center; gap:8px; margin-top:2px }
+  .theme-toggle button{ display:inline-flex; align-items:center; gap:8px }
+  /* removed emoji icon */
+    .grid{display:grid; gap:16px}
+    @media (min-width:820px){ .grid{ grid-template-columns: 1.2fr 1fr } }
+    .card{
+      background:
+        linear-gradient(160deg, rgba(126,168,255,.09), rgba(58,107,255,.06)) border-box,
+        radial-gradient(1200px 400px at 0% 0%, rgba(126,168,255,.05), transparent 60%),
+        radial-gradient(800px 300px at 100% 100%, rgba(58,107,255,.05), transparent 60%),
+        var(--card);
+      border:1px solid rgba(255,255,255,.14);
+      border-radius:var(--radius); padding:18px 18px 14px; box-shadow:0 18px 50px rgba(0,0,0,.35);
+      backdrop-filter: saturate(120%) blur(8px);
+    }
+    .card h2{margin:0 0 12px; font-size:18px; color:#eaf3ff; letter-spacing:.2px}
+    label{display:block; margin:12px 0 6px; font-weight:600}
+    .row{display:grid; gap:12px}
+    @media (min-width:540px){ .row{ grid-template-columns: 1fr 1fr } }
+    input[type="number"]{
+      width:100%; padding:12px 14px; background:#0f1326; color:var(--ink);
+      border:1px solid rgba(255,255,255,.12); border-radius:12px; outline:none;
+      font-size:16px; transition:border .15s ease, box-shadow .15s ease;
+    }
+    input[type="number"]:focus{ border-color:var(--accent-2); box-shadow:0 0 0 3px rgba(122,168,255,.25) }
+  input[type="range"]{ width:100% }
+  input[type="range"]{ appearance:none; -webkit-appearance:none; height:22px; background:transparent }
+    input[type="range"]::-webkit-slider-runnable-track{
+      height:6px; background: linear-gradient(90deg, rgba(122,168,255,.5), rgba(58,107,255,.5)); border-radius:999px;
+    }
+    input[type="range"]::-moz-range-track{
+      height:6px; background: linear-gradient(90deg, rgba(122,168,255,.5), rgba(58,107,255,.5)); border-radius:999px;
+    }
+    input[type="range"]::-webkit-slider-thumb{
+      -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:linear-gradient(180deg, var(--accent-2), var(--accent)); border:none; margin-top:-6px; box-shadow:0 2px 8px rgba(0,0,0,.4)
+    }
+    input[type="range"]::-moz-range-thumb{
+      width:18px; height:18px; border-radius:50%; background:linear-gradient(180deg, var(--accent-2), var(--accent)); border:none; box-shadow:0 2px 8px rgba(0,0,0,.4)
+    }
+  .field{ display:grid; gap:8px }
+  .input-row{ display:grid; grid-template-columns: 1fr auto auto; gap:8px; align-items:center }
+  .step{ padding:10px 12px; min-width:44px }
+  .light input[type="number"]{ background:#ffffff; border-color:rgba(0,0,0,.15) }
+    .hint{color:var(--muted); font-size:13px; margin-top:4px}
+    .err{color:var(--danger); font-size:13px; margin-top:8px; display:none}
+    .results{display:grid; gap:12px}
+    .pill{
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      background:#0e1426; border:1px solid rgba(255,255,255,.12); border-radius:14px; padding:14px 16px;
+    }
+  .light .pill{ background:#f7f9ff; border-color:rgba(0,0,0,.08) }
+    .pill strong{font-size:20px}
+  /* removed emoji icon */
+    .value{font-size:28px; font-weight:900; letter-spacing:.5px}
+    .value.pv{color:var(--accent)}
+    .value.en{color:var(--accent-2)}
+  .value.bump{ animation: bump .28s ease }
+  @keyframes bump{ 0%{ transform:scale(1) } 50%{ transform:scale(1.08) } 100%{ transform:scale(1) } }
+    .fx{margin-top:10px; border-top:1px dashed rgba(255,255,255,.16); padding-top:10px}
+  .fx-toggle{ display:flex; justify-content:space-between; align-items:center; gap:8px }
+  .fx[hidden]{ display:none }
+    code{background:#0c1122; border:1px solid rgba(255,255,255,.08); padding:2px 6px; border-radius:8px; font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace}
+  .light code{ background:#eef2ff; border-color:rgba(0,0,0,.08) }
+    .actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:10px}
+    button{
+      cursor:pointer; position:relative; background:#0f1430; color:var(--ink);
+      padding:10px 14px; border-radius:12px; font-weight:700; letter-spacing:.2px;
+      transition:transform .06s ease, box-shadow .15s ease, background .15s ease;
+      border:1.5px solid transparent;
+      background-image: linear-gradient(var(--card), var(--card)),
+        linear-gradient(90deg, var(--accent-2), var(--accent));
+      background-origin: border-box; background-clip: padding-box, border-box;
+      box-shadow: 0 6px 20px rgba(0,0,0,.25);
+    }
+    button:hover{ box-shadow: 0 8px 26px rgba(0,0,0,.32) }
+    button:active{ transform:translateY(1px) }
+  button:focus-visible{ outline: var(--outline); outline-offset: 2px }
+    .light button{
+      background-image: linear-gradient(#ffffff, #ffffff),
+        linear-gradient(90deg, var(--accent-2), var(--accent));
+      box-shadow: 0 6px 18px rgba(0,0,0,.15);
+    }
+    footer{color:var(--muted); font-size:12px; margin-top:4px}
+    .sr{position:absolute; left:-10000px; top:auto; width:1px; height:1px; overflow:hidden}
+  </style>
+</head>
+<body>
+  <main class="wrap" role="main">
+    <div class="decor" aria-hidden="true">
+      <div class="blob one"></div>
+      <div class="blob two"></div>
+    </div>
+    <header>
+      <div>
+        <h1>Calculadora de PV e Energia</h1>
+        <p>Conforme as fórmulas do sistema (divisões arredondam para baixo).</p>
+      </div>
+      <div class="theme-toggle" aria-label="Alternar tema">
+        <button type="button" id="themeBtn" title="Alternar tema" aria-pressed="false">Tema</button>
+      </div>
+    </header>
+
+    <section class="grid" aria-label="Entradas e Resultados">
+      <form class="card" id="form" novalidate>
+        <h2>Entrada</h2>
+        <div class="row">
+          <div class="field">
+            <label for="cnv">Nível do Personagem <small>(CNv)</small></label>
+            <div class="input-row">
+              <input id="cnv" name="cnv" type="number" inputmode="numeric" min="1" max="99" step="1" value="1" required />
+              <button class="step" type="button" data-step="cnv" data-delta="-1" aria-label="Diminuir nível">−</button>
+              <button class="step" type="button" data-step="cnv" data-delta="1" aria-label="Aumentar nível">+</button>
+            </div>
+            <input id="cnvRange" type="range" min="1" max="99" step="1" value="1" aria-label="Controle deslizante de nível" />
+            <div class="hint">Mínimo 1. Use inteiros.</div>
+          </div>
+          <div class="field">
+            <label for="vit">Vitalidade Total <small>(VIT)</small></label>
+            <div class="input-row">
+              <input id="vit" name="vit" type="number" inputmode="numeric" min="0" max="99" step="1" value="3" required />
+              <button class="step" type="button" data-step="vit" data-delta="-1" aria-label="Diminuir vitalidade">−</button>
+              <button class="step" type="button" data-step="vit" data-delta="1" aria-label="Aumentar vitalidade">+</button>
+            </div>
+            <input id="vitRange" type="range" min="0" max="99" step="1" value="3" aria-label="Controle deslizante de vitalidade" />
+            <div class="hint">Mínimo 0. Use inteiros.</div>
+          </div>
+        </div>
+        <p id="err" class="err" role="alert">Preencha valores válidos (inteiros dentro dos limites).</p>
+        <div class="actions">
+          <button type="button" id="reset">Zerar para padrão</button>
+          <button type="button" id="ex">Exemplo rápido</button>
+        </div>
+        <footer>Observação: Energia usa ⌊CNv/2⌋ (arredondar para baixo).</footer>
+      </form>
+
+      <section class="card" aria-live="polite" aria-atomic="true">
+        <h2>Resultados</h2>
+        <div class="results">
+          <div class="pill">
+            <strong>Pontos de Vida (PV)</strong>
+            <div class="value pv" id="pv">—</div>
+          </div>
+          <div class="pill">
+            <strong>Energia</strong>
+            <div class="value en" id="en">—</div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" id="shareBtn" title="Compartilhar ou copiar link">Compartilhar</button>
+          <button type="button" id="fxBtn" aria-expanded="true" aria-controls="fx">Ocultar fórmulas</button>
+        </div>
+
+        <div class="fx" id="fx">
+          <div class="fx-toggle"><strong>Cálculo detalhado</strong></div>
+          <div id="pvfx" class="hint">PV = 25 + ((5 + VIT) × CNv)</div>
+          <div id="enfx" class="hint">Energia = VIT + ⌊CNv/2⌋</div>
+        </div>
+      </section>
+    </section>
+
+    <footer>
+      <span>Criado por Andre Pereira.</span>
+    </footer>
+  </main>
+
+  <script>
+    (function(){
+      const $ = (q)=>document.querySelector(q);
+      // Theme setup
+      const root = document.documentElement;
+      const themeBtn = document.getElementById('themeBtn');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const savedTheme = localStorage.getItem('theme');
+  function applyTheme(mode){
+        if(mode === 'light') root.classList.add('light');
+        else root.classList.remove('light');
+        const isLight = root.classList.contains('light');
+        themeBtn.setAttribute('aria-pressed', String(isLight));
+      }
+      applyTheme(savedTheme ? savedTheme : (prefersDark ? 'dark' : 'light'));
+      themeBtn.addEventListener('click', ()=>{
+        const isLight = !root.classList.contains('light');
+        const mode = isLight ? 'light' : 'dark';
+        applyTheme(mode);
+        localStorage.setItem('theme', mode);
+      });
+  const cnv = $("#cnv");
+  const vit = $("#vit");
+  const cnvRange = $("#cnvRange");
+  const vitRange = $("#vitRange");
+      const pvEl = $("#pv");
+      const enEl = $("#en");
+      const pvfx = $("#pvfx");
+      const enfx = $("#enfx");
+      const err = $("#err");
+  const fx = $("#fx");
+  const fxBtn = $("#fxBtn");
+  const shareBtn = $("#shareBtn");
+
+      function clampInt(n, min, max){
+        if (Number.isNaN(n)) return null;
+        n = Math.trunc(n);
+        if (n < min || n > max) return null;
+        return n;
+      }
+
+  function calc(){
+        const cnvVal = clampInt(+cnv.value, 1, 99);
+        const vitVal = clampInt(+vit.value, 0, 99);
+
+        const valid = cnvVal !== null && vitVal !== null;
+        err.style.display = valid ? "none" : "block";
+
+        if(!valid){
+          pvEl.textContent = "—";
+          enEl.textContent = "—";
+          pvfx.textContent = "PV = 25 + ((5 + VIT) × CNv)";
+          enfx.textContent = "Energia = VIT + ⌊CNv/2⌋";
+          return;
+        }
+
+        // Persist state and URL
+        try{
+          if(valid){
+            localStorage.setItem('cnv', String(cnvVal));
+            localStorage.setItem('vit', String(vitVal));
+            const params = new URLSearchParams(location.search);
+            params.set('cnv', String(cnvVal));
+            params.set('vit', String(vitVal));
+            const nextUrl = `${location.pathname}?${params.toString()}`;
+            history.replaceState(null, '', nextUrl);
+          }
+        }catch{}
+
+        // PV = 25 + ((5 + VIT) * CNv)
+        const pv = 25 + ((5 + vitVal) * cnvVal);
+
+        // Energia = VIT + floor(CNv/2)
+        const cnvHalf = Math.floor(cnvVal / 2);
+        const en = vitVal + cnvHalf;
+
+  const prevPv = pvEl.textContent;
+  const prevEn = enEl.textContent;
+  pvEl.textContent = pv.toString();
+  enEl.textContent = en.toString();
+  if(prevPv !== '—' && prevPv !== pvEl.textContent){ pvEl.classList.remove('bump'); void pvEl.offsetWidth; pvEl.classList.add('bump'); }
+  if(prevEn !== '—' && prevEn !== enEl.textContent){ enEl.classList.remove('bump'); void enEl.offsetWidth; enEl.classList.add('bump'); }
+
+        pvfx.innerHTML = `PV = 25 + ((5 + <code>VIT=${vitVal}</code>) × <code>CNv=${cnvVal}</code>) = <strong>${pv}</strong>`;
+        enfx.innerHTML = `Energia = <code>VIT=${vitVal}</code> + ⌊<code>CNv=${cnvVal}</code>/2⌋ = ${vitVal} + ⌊${(cnvVal/2).toFixed(2)}⌋ = <strong>${en}</strong>`;
+      }
+
+      // Exemplo prático (valores razoáveis de início)
+      $("#ex").addEventListener("click", ()=>{
+        cnv.value = 3; vit.value = 4; calc();
+  cnvRange.value = cnv.value; vitRange.value = vit.value;
+      });
+
+      $("#reset").addEventListener("click", ()=>{
+        cnv.value = 1; vit.value = 3; calc();
+        cnvRange.value = cnv.value; vitRange.value = vit.value;
+      });
+
+      // sync number <-> range
+      cnv.addEventListener("input", ()=>{ cnvRange.value = cnv.value; calc(); });
+      vit.addEventListener("input", ()=>{ vitRange.value = vit.value; calc(); });
+      cnvRange.addEventListener("input", ()=>{ cnv.value = cnvRange.value; calc(); });
+      vitRange.addEventListener("input", ()=>{ vit.value = vitRange.value; calc(); });
+
+      // step buttons with press-and-hold
+      function attachStepper(btn){
+        let timer = null, interval = null;
+        const delta = Number(btn.dataset.delta);
+        const which = btn.dataset.step;
+        const input = which === 'cnv' ? cnv : vit;
+        const range = which === 'cnv' ? cnvRange : vitRange;
+        const min = Number(input.min), max = Number(input.max);
+        const stepOnce = ()=>{
+          const v = Math.min(max, Math.max(min, Number(input.value) + delta));
+          input.value = String(v); range.value = String(v); calc();
+        };
+        const start = ()=>{
+          stepOnce();
+          timer = setTimeout(()=>{ interval = setInterval(stepOnce, 60); }, 350);
+        };
+        const stop = ()=>{ clearTimeout(timer); clearInterval(interval); timer=null; interval=null; };
+        btn.addEventListener('mousedown', start);
+        btn.addEventListener('touchstart', (e)=>{ e.preventDefault(); start(); }, {passive:false});
+        ['mouseup','mouseleave','blur','touchend','touchcancel'].forEach(ev=>btn.addEventListener(ev, stop));
+        btn.addEventListener('click', (e)=>{ e.preventDefault(); /* handled in press */ });
+        btn.addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' '){ stepOnce(); }});
+      }
+      document.querySelectorAll('.step').forEach(attachStepper);
+
+      // toggle formulas
+      fxBtn.addEventListener('click', ()=>{
+        const currentlyExpanded = fxBtn.getAttribute('aria-expanded') === 'true';
+        const next = !currentlyExpanded;
+        fxBtn.setAttribute('aria-expanded', String(next));
+        fxBtn.textContent = next ? 'Ocultar fórmulas' : 'Mostrar fórmulas';
+        fx.hidden = !next;
+      });
+
+      // share/copy current state
+      async function shareOrCopy(){
+        const params = new URLSearchParams({ cnv: String(cnv.value), vit: String(vit.value) });
+        const url = `${location.origin}${location.pathname}?${params.toString()}`;
+        try{
+          if(navigator.share){
+            await navigator.share({ title: document.title, text: 'Minha build (PV/Energia)', url });
+            return;
+          }
+        }catch{}
+        try{
+          await navigator.clipboard.writeText(url);
+          shareBtn.textContent = 'Link copiado!';
+          setTimeout(()=> shareBtn.textContent = 'Compartilhar', 1200);
+        }catch{
+          // fallback: select-able prompt
+          alert(url);
+        }
+      }
+      shareBtn.addEventListener('click', shareOrCopy);
+      window.addEventListener("DOMContentLoaded", ()=>{
+        // hydrate from URL or localStorage
+        try{
+          const params = new URLSearchParams(location.search);
+          const urlC = params.get('cnv');
+          const urlV = params.get('vit');
+          const savedC = localStorage.getItem('cnv');
+          const savedV = localStorage.getItem('vit');
+          const c = clampInt(Number(urlC ?? savedC ?? cnv.value), 1, 99) ?? 1;
+          const v = clampInt(Number(urlV ?? savedV ?? vit.value), 0, 99) ?? 3;
+          cnv.value = String(c);
+          vit.value = String(v);
+        }catch{}
+        cnvRange.value = cnv.value; vitRange.value = vit.value; calc();
+      });
+    })();
+  </script>
+</body>
+</html>
+
+
+
